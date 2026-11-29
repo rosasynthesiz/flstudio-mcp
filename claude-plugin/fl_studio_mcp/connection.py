@@ -734,7 +734,9 @@ def fetch_all_pages(bridge, command, list_key, params=None, *, max_pages=500):
         nxt = resp.get("next_start")
         if nxt is None:
             break
-        if int(nxt) <= start or not chunk:
+        # An empty page is valid while next_start advances: plugins such as
+        # WaveShell report thousands of unnamed params the controller skips.
+        if int(nxt) <= start:
             raise FLCommandFailed("Pagination made no forward progress", code="invalid_page")
         start = int(nxt)
     else:

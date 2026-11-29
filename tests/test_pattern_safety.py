@@ -477,3 +477,19 @@ def test_page_cap_reports_incomplete_list():
 
     with pytest.raises(connection.FLCommandFailed, match="page limit"):
         connection.fetch_all_pages(Bridge(), "pattern_list", "patterns", max_pages=2)
+
+
+def test_empty_pages_with_forward_progress_are_skipped():
+    # WaveShell-style dump: named params, a run of unnamed (skipped) slots, then MIDI CCs.
+    pages = {
+        0: {"total": 450, "params": [{"index": 0}], "next_start": 150},
+        150: {"total": 450, "params": [], "next_start": 300},
+        300: {"total": 450, "params": [{"index": 400}], "next_start": None},
+    }
+
+    class Bridge:
+        def call(self, command, params):
+            return pages[params["start"]]
+
+    result = connection.fetch_all_pages(Bridge(), "plugin_get_params", "params")
+    assert result == {"total": 450, "params": [{"index": 0}, {"index": 400}]}
