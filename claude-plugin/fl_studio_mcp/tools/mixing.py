@@ -33,6 +33,8 @@ from ..music.eq_curves import (
 
 EQ2_NAME_HINT = "parametric eq"     # substring match on the plugin name
 _FREE_DB_EPS = 0.3                  # |gain| below this == effectively flat == free
+# Filter types shape the sound at 0 dB gain, so a flat gain does not make them free.
+_GAINLESS_TYPES = {"low pass", "high pass", "band pass", "notch"}
 
 # intent -> target band config. max_db = gain at intensity 1.0 (None = no gain).
 # freq_hz is fixed; freq_range scales lo..hi by intensity instead.
@@ -56,7 +58,9 @@ def _scan_bands(bridge, track, slot):
                          {"track": track, "slot": slot, "param": eq2_band_param_index(b, "level")})
         type_s = (t.get("s") or "")
         gain_db = norm_to_db(lv.get("v") if lv.get("v") is not None else 0.5)
-        free = type_s.strip().lower() == "disabled" or abs(gain_db) < _FREE_DB_EPS
+        band_type = type_s.strip().lower()
+        free = band_type == "disabled" or (
+            abs(gain_db) < _FREE_DB_EPS and band_type not in _GAINLESS_TYPES)
         bands.append({"band": b, "type": type_s, "gain_db": round(gain_db, 1), "free": free})
     return bands
 
