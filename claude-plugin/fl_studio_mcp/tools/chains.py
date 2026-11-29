@@ -64,10 +64,10 @@ def register(mcp: FastMCP) -> None:
         -- each logged + rollback-able). e.g. vocal: HP -> comp -> presence ->
         air -> reverb."""
         try:
-            pl = get_bridge().call(protocol.CMD_PLUGIN_LIST, {"track": track}) or {}
+            listing = get_bridge().call(protocol.CMD_PLUGIN_LIST, {"track": track}) or {}
         except Exception as e:
             return {"ok": False, "error": "%s: %s" % (type(e).__name__, e)}
-        plugins = pl.get("slots", [])
+        plugins = listing.get("slots", [])
         plan = ch.plan_chain(chain_type, plugins)
         if not plan.get("ok"):
             return plan
