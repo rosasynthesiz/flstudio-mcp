@@ -261,6 +261,7 @@ def _verify_retry(bridge, command, params, result, verify, attempts=4, delay=0.0
 
 
 _operation_lock = threading.RLock()
+_LOCK_WAIT = 5.0  # seconds to wait for another MCP client holding the lock
 
 
 def _serialized(fn):
@@ -279,10 +280,23 @@ def _serialized(fn):
                 lock.seek(0)
                 if os.name == "nt":
                     import msvcrt
-                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                    busy = OSError
                 else:
                     import fcntl
-                    fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    busy = BlockingIOError
+                # Wait briefly for another MCP client instead of failing at once.
+                deadline = time.monotonic() + _LOCK_WAIT
+                while True:
+                    try:
+                        if os.name == "nt":
+                            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                        else:
+                            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except busy:
+                        if time.monotonic() > deadline:
+                            raise
+                        time.sleep(0.01)
                 try:
                     # A different process may have committed since this process started.
                     if _PATH.exists():
