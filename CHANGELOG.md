@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - Preserve active EQ filters when applying EQ intents.
+- A write no longer fails with `BlockingIOError` when another MCP client holds the shared undo lock: it waits up to 5 seconds for it.
 
 ## [2.0.0] - 2026-11-27
 
