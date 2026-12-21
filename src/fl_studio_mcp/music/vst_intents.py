@@ -46,16 +46,17 @@ def pick_param(params, keywords):
     shorter name (usually the primary knob, e.g. 'Cutoff' over 'Cutoff Env
     Amount'), then the lower index. Returns the param dict or None.
     """
-    kws = tuple(k.strip().lower() for k in keywords if k.strip())
+    kws = tuple(k.lower() for k in keywords if k and k.strip())
     scored = []
     for p in params or []:
         name = str(p.get("name", "")).lower()
-        hits = sum(1 for k in kws if k in name)
+        padded = " " + name + " "
+        hits = sum(1 for k in kws if k in padded)
         if hits:
             scored.append((hits, -len(name), -int(p.get("i", 0)), p))
     if not scored:
         return None
-    scored.sort(reverse=True)
+    scored.sort(key=lambda item: item[:3], reverse=True)
     return scored[0][3]
 
 
