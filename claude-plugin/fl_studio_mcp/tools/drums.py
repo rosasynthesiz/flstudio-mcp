@@ -12,6 +12,7 @@ from pydantic import Field
 
 from .. import protocol, safety
 from ..connection import get_bridge
+from ..utils.audio_files import check_audio_file
 from .export import _EXPORT_DIR
 
 KINDS = ("kick", "snare", "clap", "closed hat", "open hat")
@@ -59,8 +60,9 @@ def register(mcp: FastMCP) -> None:
         ~/.flstudio-mcp/exports and returns per-kind step patterns. With
         to_channels, also writes those steps into the CURRENT pattern of the
         given channels (one undo step: fl_rollback_last_change)."""
-        if not os.path.isfile(path):
-            return {"ok": False, "error": "file not found: %s" % path}
+        err = check_audio_file(path)
+        if err:
+            return {"ok": False, "error": err}
         from ..music import drums as drum_lib
         if not drum_lib.available():
             return {"ok": False, "error": "drums to MIDI is not installed: re-run the "

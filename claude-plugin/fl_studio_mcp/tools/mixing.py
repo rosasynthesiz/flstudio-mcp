@@ -159,9 +159,19 @@ def register(mcp: FastMCP) -> None:
         # 1. confirm the slot really holds a Parametric EQ 2 (curves are EQ2-only)
         pname = _plugin_name_at(bridge, track, slot)
         if not pname or EQ2_NAME_HINT not in pname.lower():
-            return {"ok": False,
-                    "error": "track %d slot %d is %r, not a Fruity Parametric EQ 2; "
-                             "these EQ curves don't apply to other plugins." % (track, slot, pname)}
+            out = {"ok": False,
+                   "error": "track %d slot %d is %r, not a Fruity Parametric EQ 2; "
+                            "these EQ curves don't apply to other plugins." % (track, slot, pname)}
+            low = (pname or "").lower()
+            if "pro-q" in low or "proq" in low or "pro q" in low:
+                # Pro-Q's band layout isn't calibrated yet, so the EQ2 curves
+                # would land on the wrong knobs. Point at the tools that work.
+                out["guidance"] = ("FabFilter Pro-Q isn't supported by fl_apply_eq_intent yet. "
+                                   "Use fl_plugin_find_params on this slot to find the band's "
+                                   "frequency/gain/Q params, then fl_plugin_set_param to set "
+                                   "them (undo with fl_rollback_last_change); or add a Fruity "
+                                   "Parametric EQ 2 and run the intent on that.")
+            return out
 
         spec = INTENTS[intent]
         intensity = max(0.0, min(1.0, float(intensity)))
