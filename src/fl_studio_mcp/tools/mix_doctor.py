@@ -203,7 +203,7 @@ def register(mcp: FastMCP) -> None:
 
     @mcp.tool(annotations={"title": "Reference match (level/balance)", **_RO})
     def fl_reference_match(
-        reference_audio_path: Annotated[str, Field(description="Path to a reference WAV/MP3 to compare against.")],
+        reference_audio_path: Annotated[str, Field(description="Path to a reference audio file to compare against (WAV, MP3, FLAC, OGG or AIFF).")],
     ) -> dict:
         """Compare your mix's LEVEL + rough tonal BALANCE to a reference track.
         READ-ONLY. Analyzes the reference FILE (overall level + low/mid/high
@@ -211,9 +211,10 @@ def register(mcp: FastMCP) -> None:
         name-based band estimate). HONEST: a level/balance compare, NOT a spectral
         match -- FL doesn't expose its output audio, so the your-mix balance is
         estimated from track names + peaks. Suggests adjustments; applies nothing."""
-        import os
-        if not os.path.isfile(reference_audio_path):
-            return {"ok": False, "error": "file not found: %s" % reference_audio_path}
+        from ..utils.audio_files import check_audio_file
+        err = check_audio_file(reference_audio_path)
+        if err:
+            return {"ok": False, "error": err}
         try:
             from .audio import analyze_bands
             ref = analyze_bands(reference_audio_path)

@@ -19,6 +19,7 @@ from typing import Annotated, Optional
 from fastmcp import FastMCP
 from pydantic import Field
 
+from ..utils.audio_files import check_audio_file
 from .export import _EXPORT_DIR
 
 # Krumhansl-Schmuckler key profiles (C-rooted; rotated per candidate tonic).
@@ -406,9 +407,9 @@ def register(mcp: FastMCP) -> None:
     ) -> dict:
         """Estimate tempo + key (+ duration, beats, onsets) of an audio file.
         Pure offline analysis -- does NOT touch FL. Key is ESTIMATED."""
-        import os
-        if not os.path.isfile(path):
-            return {"ok": False, "error": "file not found: %s" % path}
+        err = check_audio_file(path)
+        if err:
+            return {"ok": False, "error": err}
         try:
             return {"ok": True, **audio_analyze(path)}
         except Exception as e:
@@ -425,9 +426,9 @@ def register(mcp: FastMCP) -> None:
         (CREPE = accurate/heavy, pyin = light). Returns ALL notes with confidence
         + a `kept` flag; bridge_notes holds only the confident notes, ready for
         fl_write_piano_roll_notes. Does NOT write to FL -- review first."""
-        import os
-        if not os.path.isfile(path):
-            return {"ok": False, "error": "file not found: %s" % path}
+        err = check_audio_file(path)
+        if err:
+            return {"ok": False, "error": err}
         try:
             return {"ok": True, **audio_extract_melody(path, bpm, engine=engine, min_conf=min_conf)}
         except Exception as e:
@@ -449,8 +450,9 @@ def register(mcp: FastMCP) -> None:
         Returns a per-bar chord progression and writes every note to a .mid;
         include_notes also returns bridge_notes for fl_write_piano_roll_notes.
         Does NOT write to FL; review first."""
-        if not os.path.isfile(path):
-            return {"ok": False, "error": "file not found: %s" % path}
+        err = check_audio_file(path)
+        if err:
+            return {"ok": False, "error": err}
         if not chords_available():
             return {"ok": False, "error": "chord extraction is not installed: re-run "
                     "the installer and answer yes to audio to MIDI"}
