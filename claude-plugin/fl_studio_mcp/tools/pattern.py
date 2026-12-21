@@ -66,7 +66,7 @@ def register(mcp: FastMCP) -> None:
             nxt = page.get("next_start")
             if nxt is None or len(out) >= limit:
                 break
-            if int(nxt) <= cur or not chunk:
+            if int(nxt) <= cur:
                 raise FLCommandFailed("Pagination made no forward progress", code="invalid_page")
             cur = int(nxt)
         return {"total": total, "start": start, "patterns": out}
