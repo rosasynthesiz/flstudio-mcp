@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve active EQ filters when applying EQ intents.
 - Audio tools (`fl_reference_match`, `fl_analyze_audio`, `fl_extract_melody`, `fl_extract_chords`, `fl_extract_drums`) now refuse files that aren't audio (a `.flp`, a video, a renamed file) with a clear message, instead of handing them to ffmpeg, which could hang the whole server until a restart. Accepted: WAV, MP3, FLAC, OGG, AIFF.
 - `fl_apply_eq_intent` on a FabFilter Pro-Q slot now says how to make the move with `fl_plugin_find_params` / `fl_plugin_set_param` instead of only refusing.
+- Plugin parameter tools (`fl_plugin_get_params`, `fl_plugin_overview`, `fl_plugin_find_params`) no longer fail with "Pagination made no forward progress" on plugins that report many unnamed parameters, such as Waves plugins via WaveShell. A page with no named parameters is skipped while the cursor advances.
 
 ## [2.0.0] - 2026-11-27
 
