@@ -11,6 +11,7 @@ macOS/Linux: creates virtual ports with those names itself.
 from __future__ import annotations
 
 import importlib.util
+import math
 import sys
 import time
 import types
@@ -20,6 +21,11 @@ import mido
 
 ROOT = Path(__file__).resolve().parents[1]
 RX, TX = "FLStudioMCP RX", "FLStudioMCP TX"      # FL's input / FL's output
+
+
+def fader_db(norm):
+    """FL's mixer fader curve (utils.VolTodB; 0.8 = 0 dB, 1.0 = +5.6 dB)."""
+    return 20 * math.log10((11 ** (norm / 0.8) - 1) / 10) if norm > 0 else -120.0
 
 
 class Project:
@@ -52,7 +58,7 @@ def fl_modules(p, send_sysex):
     mx.getTrackPan = lambda i, *a: 0.0                 # used by the mixer_track snapshot
     mx.isTrackMuted = mx.isTrackSolo = lambda i, *a: False
     mx.getTrackColor = lambda i, *a: 0
-    mx.getTrackVolume = lambda i, *a: p.volumes[i]
+    mx.getTrackVolume = lambda i, mode=0: fader_db(p.volumes[i]) if mode else p.volumes[i]
     mx.setTrackVolume = lambda i, v, *a: p.volumes.__setitem__(i, v)
     m["transport"].isPlaying = m["transport"].isRecording = lambda: False
     pat.patternNumber = lambda: 1
