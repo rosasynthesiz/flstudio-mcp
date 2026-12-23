@@ -45,10 +45,10 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(annotations={"title": "Set mixer track volume", **_WR})
     def fl_set_mixer_volume(
         track: Annotated[int, Field(ge=0, description="Mixer track index (0 = Master).")],
-        value: Annotated[float, Field(description="Volume; normalized 0..1 (0.8=unity) or dB.")],
+        value: Annotated[float, Field(description="Volume; normalized 0..1 (0.8 = 0 dB) or dB.")],
         unit: Annotated[str, Field(description="'normalized' or 'db'.")] = "normalized",
     ) -> dict:
-        """Set a mixer track volume. unit='db' uses 0.8=unity (0 dB)."""
+        """Set a mixer track volume. unit='db' follows FL's fader (max +5.6 dB)."""
         return safety.safe_write(
             get_bridge(), tool="mixer_set_volume", scope="mixer_track:%d" % track,
             command=protocol.CMD_MIXER_SET_VOLUME,
@@ -101,10 +101,10 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(annotations={"title": "Set channel volume", **_WR})
     def fl_set_channel_volume(
         channel: Annotated[int, Field(ge=0)],
-        value: Annotated[float, Field(description="Normalized 0..1 (0.8=unity) or dB.")],
+        value: Annotated[float, Field(description="Normalized 0..1 (1.0 = 0 dB) or dB.")],
         unit: Annotated[str, Field(description="'normalized' or 'db'.")] = "normalized",
     ) -> dict:
-        """Set a channel-rack channel's volume. unit='db' uses 0.8=unity (0 dB)."""
+        """Set a channel-rack channel's volume. unit='db' follows FL's knob (max 0 dB)."""
         return safety.safe_write(
             get_bridge(), tool="channel_set_volume", scope="channel:%d" % channel,
             command=protocol.CMD_CHANNEL_SET_VOLUME,

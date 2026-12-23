@@ -79,6 +79,9 @@ names ✅. (Initial 8-per-page fixed-count version timed out on this project's
   returns it — same pattern as `set_tempo`.
 
 ### Volume conversion (the silent-bug trap — handled)
+> **Superseded:** the formula below matches FL only at 0 dB. The controller now
+> reports FL's own dB and inverts FL's fader curve for writes (see CHANGELOG).
+
 FL normalized volume **0.8 = unity (0 dB), NOT 1.0** (Master reads 0.8 live).
 ```
 db → norm:  norm = 0.8 * 10**(db/20),  clamp [0,1]

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Volumes in dB now match FL Studio. Reads report FL's own dB value; `unit='db'` writes follow FL's fader curve, up to +5.6 dB on the mixer. Before, only 0 dB on the mixer was right (a fader at -13.3 dB read as -6.4). Channel volume is now 0 dB at 1.0, not 0.8. Run `fl-studio-mcp setup` and restart FL Studio to load the updated controller.
 - Preserve active EQ filters when applying EQ intents.
 - Audio tools (`fl_reference_match`, `fl_analyze_audio`, `fl_extract_melody`, `fl_extract_chords`, `fl_extract_drums`) now refuse files that aren't audio (a `.flp`, a video, a renamed file) with a clear message, instead of handing them to ffmpeg, which could hang the whole server until a restart. Accepted: WAV, MP3, FLAC, OGG, AIFF.
 - `fl_apply_eq_intent` on a FabFilter Pro-Q slot now says how to make the move with `fl_plugin_find_params` / `fl_plugin_set_param` instead of only refusing.

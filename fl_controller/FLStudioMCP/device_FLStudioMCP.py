@@ -529,7 +529,7 @@ def _mixer_track_dict(i):
         "mute": bool(mixer.isTrackMuted(i)),
         "solo": bool(mixer.isTrackSolo(i)),
         "color": _color_out(_safe_track_color(i)),
-        **_vol_out(mixer.getTrackVolume(i)),
+        **_mixer_vol(i),
     }
 
 
@@ -537,7 +537,7 @@ def _mixer_list_entry(i):
     name, cut = _truncate_name(mixer.getTrackName(i))
     e = {"i": i, "name": name, "pan": _nz(round(mixer.getTrackPan(i), 4)),
          "mute": bool(mixer.isTrackMuted(i)), "solo": bool(mixer.isTrackSolo(i)),
-         **_vol_out(mixer.getTrackVolume(i))}
+         **_mixer_vol(i)}
     if cut:
         e["trunc"] = True
     return e
@@ -564,7 +564,7 @@ def _channel_dict(i):
         "solo": bool(channels.isChannelSolo(i)),
         "target_fx_track": tgt,
         "color": _color_out(_safe_channel_color(i)),
-        **_vol_out(channels.getChannelVolume(i)),
+        **_channel_vol(i),
     }
 
 
@@ -573,7 +573,7 @@ def _channel_list_entry(i):
     e = {"i": i, "name": name, "pan": _nz(round(channels.getChannelPan(i), 4)),
          "mute": bool(channels.isChannelMuted(i)),
          "solo": bool(channels.isChannelSolo(i)),
-         **_vol_out(channels.getChannelVolume(i))}
+         **_channel_vol(i)}
     if cut:
         e["trunc"] = True
     return e
@@ -588,29 +588,42 @@ def _h_channel_get(params):
 
 
 # -- Phase 1A write surface --------------------------------------------------
-# Volume: FL normalized 0.8 == unity (0 dB), NOT 1.0. Convert with that anchor
-# and ALWAYS read back the value FL actually accepted (FL clamps).
+# Volume: reads report the dB FL itself computes (mode 1 of the volume getters).
+# FL has no setter in dB, so writes invert FL's fader curve, utils.VolTodB:
+#   dB = 20 * log10((11 ** x - 1) / 10)
+# where x = 1 is 0 dB. A mixer fader reaches 0 dB at 0.8 and +5.6 dB at 1.0;
+# a channel knob reaches 0 dB at 1.0. ALWAYS read back what FL accepted.
 
-_UNITY = 0.8
-
-
-def _db_to_norm(db):
-    return max(0.0, min(1.0, _UNITY * (10.0 ** (db / 20.0))))
-
-
-def _norm_to_db(norm):
-    return -120.0 if norm <= 0.0 else 20.0 * math.log10(norm / _UNITY)
+_MIXER_UNITY = 0.8
+_CHANNEL_UNITY = 1.0
+_SILENCE_DB = -120.0
 
 
-def _vol_out(norm):
+def _db_to_norm(db, unity):
+    if db <= _SILENCE_DB:
+        return 0.0
+    x = math.log(10.0 * 10.0 ** (min(db, 20.0) / 20.0) + 1.0) / math.log(11.0)
+    return min(1.0, unity * x)
+
+
+def _vol_out(norm, db):
     # Unified volume representation used by EVERY volume-bearing response
-    # (reads + writes, mixer + channel): normalized 0..1 and dB (0.8 = unity).
-    return {"vol_norm": _nz(round(norm, 4)), "vol_db": _nz(round(_norm_to_db(norm), 2))}
+    # (reads + writes, mixer + channel): normalized 0..1 and FL's own dB.
+    db = _SILENCE_DB if norm <= 0.0 else max(_SILENCE_DB, db)
+    return {"vol_norm": _nz(round(norm, 4)), "vol_db": _nz(round(db, 2))}
 
 
-def _resolve_vol(p):
+def _mixer_vol(t):
+    return _vol_out(mixer.getTrackVolume(t), mixer.getTrackVolume(t, 1))
+
+
+def _channel_vol(c):
+    return _vol_out(channels.getChannelVolume(c), channels.getChannelVolume(c, 1))
+
+
+def _resolve_vol(p, unity):
     v = float(p["value"])
-    return _db_to_norm(v) if p.get("unit") == "db" else max(0.0, min(1.0, v))
+    return _db_to_norm(v, unity) if p.get("unit") == "db" else max(0.0, min(1.0, v))
 
 
 def _clamp_pan(v):
@@ -619,9 +632,9 @@ def _clamp_pan(v):
 
 def _h_mixer_set_volume(p):
     t = int(p["track"])
-    mixer.setTrackVolume(t, _resolve_vol(p))
+    mixer.setTrackVolume(t, _resolve_vol(p, _MIXER_UNITY))
     out = {"track": t}
-    out.update(_vol_out(mixer.getTrackVolume(t)))
+    out.update(_mixer_vol(t))
     return out
 
 
@@ -656,9 +669,9 @@ def _h_mixer_set_name(p):
 
 def _h_channel_set_volume(p):
     c = int(p["channel"])
-    channels.setChannelVolume(c, _resolve_vol(p))
+    channels.setChannelVolume(c, _resolve_vol(p, _CHANNEL_UNITY))
     out = {"channel": c}
-    out.update(_vol_out(channels.getChannelVolume(c)))
+    out.update(_channel_vol(c))
     return out
 
 

@@ -3,13 +3,14 @@
 
 Drives safety.safe_write / take_snapshot / rollback_last_change / set_dry_run
 directly with an FLBridge (the exact code path the MCP tools use). Includes an
-EXPLICIT dB-conversion assertion: if -6 dB doesn't land near 0.8*10**(-6/20),
+EXPLICIT dB-conversion assertion: if -6 dB doesn't land near 0.5979 (FL's fader curve),
 the controller is using 1.0 as unity instead of 0.8 -- flagged loudly.
 
 Run with the daemon STOPPED (opens the bridge directly).
 """
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
@@ -53,8 +54,8 @@ def main() -> int:
     print("  (baseline norm %.4f -- expected ~0.6205 if unchanged)\n" % base_norm)
 
     # 1. set -6 dB, EXPLICIT dB-conversion assertion -------------------------
-    expected = 0.8 * (10 ** (-6 / 20.0))          # 0.8-unity -> ~0.4009
-    naive_1p0 = 1.0 * (10 ** (-6 / 20.0))         # what a 1.0-unity bug gives (~0.5012)
+    expected = 0.8 * math.log(10 * 10 ** (-6 / 20.0) + 1, 11)   # FL's fader curve
+    naive_1p0 = expected / 0.8                    # what a 1.0-unity bug gives
     res = safety.safe_write(
         bridge, tool="mixer_set_volume", scope="mixer_track:1",
         command=CMD_MIXER_SET_VOLUME, params={"track": 1, "value": -6, "unit": "db"},

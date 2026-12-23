@@ -23,10 +23,10 @@ def assert_lossless_numbers(value):
             assert_lossless_numbers(child)
 
 
-@pytest.mark.parametrize("norm,expected", [(0.7999999523162842, 0.0), (-0.0, -120.0),
-                                         (0.7965, -0.04)])
-def test_volume_output_canonicalizes_only_zero(controller, norm, expected):
-    result = controller._vol_out(norm)
+@pytest.mark.parametrize("norm,db,expected", [
+    (0.7999999523162842, -0.000001, 0.0), (-0.0, float("-inf"), -120.0), (0.7985, -0.04, -0.04)])
+def test_volume_output_canonicalizes_only_zero(controller, norm, db, expected):
+    result = controller._vol_out(norm, db)
     assert result["vol_db"] == expected
     assert_lossless_numbers(result)
 
@@ -38,12 +38,12 @@ def test_volume_output_canonicalizes_only_zero(controller, norm, expected):
 def test_volume_commands_return_canonical_numbers(controller, command, params):
     controller.mixer = SimpleNamespace(
         trackCount=lambda: 18, getTrackName=lambda i: "主" if i == 0 else "插入 " + str(i),
-        getTrackPan=lambda i: -0.00001, getTrackVolume=lambda i: 0.7999999523162842,
+        getTrackPan=lambda i: -0.00001, getTrackVolume=lambda i, mode=0: -0.000001 if mode else 0.7999999523162842,
         isTrackMuted=lambda i: False, isTrackSolo=lambda i: False,
     )
     controller.channels = SimpleNamespace(
         channelCount=lambda: 5, getChannelName=lambda i: "Kick", getChannelPan=lambda i: -0.00001,
-        getChannelVolume=lambda i: 0.7999999523162842,
+        getChannelVolume=lambda i, mode=0: -0.000001 if mode else 0.7999999523162842,
         isChannelMuted=lambda i: False, isChannelSolo=lambda i: False,
     )
     result = controller._dispatch(command, params)
